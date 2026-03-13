@@ -9,13 +9,32 @@ const ShopBy = ({ filter, title }) => {
 
   useEffect(() => {
     let isMounted = true;
+    const topBrands = ["adidas", "nike"];
+
     const fetchData = async () => {
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BASE_URL}/api/filter/${filter}`
-        );
+        const endpoint = filter === "topBrands"
+          ? `${import.meta.env.VITE_BASE_URL}/api/`
+          : `${import.meta.env.VITE_BASE_URL}/api/filter/${filter}`;
+        const res = await axios.get(endpoint);
+
         if (isMounted) {
-          setProducts(res.data);
+          const data = Array.isArray(res.data) ? res.data : [];
+          const nextProducts = filter === "topBrands"
+            ? data
+                .filter((product) => topBrands.includes(product.brand?.toLowerCase()))
+                .sort((a, b) => {
+                  const brandOrder = topBrands.indexOf(a.brand?.toLowerCase()) - topBrands.indexOf(b.brand?.toLowerCase());
+                  if (brandOrder !== 0) {
+                    return brandOrder;
+                  }
+
+                  return Number(b.reviews || 0) - Number(a.reviews || 0);
+                })
+                .slice(0, 12)
+            : data;
+
+          setProducts(nextProducts);
           setLoading(false);
         }
       } catch (err) {
@@ -30,7 +49,7 @@ const ShopBy = ({ filter, title }) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [filter]);
 
   return (
     <>
